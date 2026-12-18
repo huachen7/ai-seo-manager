@@ -118,7 +118,6 @@ services:
       REDIS_SHARED_DB: "2"
       REDIS_PREFIX: "aiseo:"
       WORKER_HMAC_SECRET: ${WORKER_HMAC_SECRET:-preview-hmac-change-me}
-      FIXTURE_DIR: /fixtures/demo-site
     depends_on:
       redis:
         condition: service_healthy

@@ -8,7 +8,5 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY worker/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY worker /opt/aiseo
-COPY fixtures/demo-site /fixtures/demo-site
-ENV FIXTURE_DIR=/fixtures/demo-site
 EXPOSE 8091
 CMD ["python", "-m", "worker.main"]
