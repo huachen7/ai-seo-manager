@@ -1,0 +1,135 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: preview_root
+      MYSQL_DATABASE: aiseo
+      MYSQL_USER: aiseo
+      MYSQL_PASSWORD: preview_secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppreview_root"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.php
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: aiseo
+      DB_USERNAME: aiseo
+      DB_PASSWORD: preview_secret
+      REDIS_HOST: redis
+      APP_URL: http://localhost:8080
+      WORKER_HMAC_SECRET: ${WORKER_HMAC_SECRET:-preview-hmac-change-me}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/integrations/google/callback}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8080:80"
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.php
+    command: ["/entrypoint-queue.sh"]
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: aiseo
+      DB_USERNAME: aiseo
+      DB_PASSWORD: preview_secret
+      REDIS_HOST: redis
+      WORKER_HMAC_SECRET: ${WORKER_HMAC_SECRET:-preview-hmac-change-me}
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.php
+    command: ["/entrypoint-scheduler.sh"]
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: aiseo
+      DB_USERNAME: aiseo
+      DB_PASSWORD: preview_secret
+      REDIS_HOST: redis
+      WORKER_HMAC_SECRET: ${WORKER_HMAC_SECRET:-preview-hmac-change-me}
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "artisan", "schedule:heartbeat"]
+      interval: 30s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+
+  python-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    environment:
+      REDIS_HOST: redis
+      REDIS_SHARED_DB: "2"
+      REDIS_PREFIX: "aiseo:"
+      WORKER_HMAC_SECRET: ${WORKER_HMAC_SECRET:-preview-hmac-change-me}
+      FIXTURE_DIR: /fixtures/demo-site
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  mysql_data:
+  redis_data:
+  app_storage:

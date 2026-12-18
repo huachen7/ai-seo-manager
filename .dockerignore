@@ -1,0 +1,7 @@
+.git
+backend/vendor
+backend/node_modules
+backend/database/*.sqlite
+frontend/node_modules
+**/node_modules
+agent-tools

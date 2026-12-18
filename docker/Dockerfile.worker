@@ -1,0 +1,14 @@
+FROM python:3.12-slim-bookworm
+WORKDIR /opt/aiseo
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/aiseo \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+COPY worker/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY worker /opt/aiseo
+COPY fixtures/demo-site /fixtures/demo-site
+ENV FIXTURE_DIR=/fixtures/demo-site
+EXPOSE 8091
+CMD ["python", "-m", "worker.main"]

@@ -1,0 +1,7 @@
+scrapy>=2.12
+playwright>=1.49
+beautifulsoup4>=4.12
+lxml>=5.3
+httpx>=0.28
+pydantic>=2.10
+redis>=5.2

@@ -1,0 +1,124 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AiAdminController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\GscController;
+use App\Http\Controllers\Api\V1\InsightsController;
+use App\Http\Controllers\Api\V1\SiteController;
+use App\Http\Controllers\Api\V1\WorkController;
+use App\Http\Controllers\Api\V1\WordPressIntegrationController;
+use App\Http\Controllers\GoogleOAuthController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::get('/meta/modules', [AiAdminController::class, 'modules']);
+
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::get('/dashboard', [WorkController::class, 'dashboard']);
+    Route::get('/notifications', [WorkController::class, 'notifications']);
+    Route::post('/notifications/read', [WorkController::class, 'readNotifications']);
+
+    Route::get('/sites', [SiteController::class, 'index']);
+    Route::post('/sites', [SiteController::class, 'store']);
+    Route::get('/sites/{site}', [SiteController::class, 'show']);
+    Route::put('/sites/{site}', [SiteController::class, 'update']);
+    Route::put('/sites/{site}/settings', [SiteController::class, 'updateSettings']);
+    Route::get('/sites/{site}/overview', [SiteController::class, 'overview']);
+    Route::get('/sites/{site}/members', [SiteController::class, 'members']);
+    Route::post('/sites/{site}/members', [SiteController::class, 'addMember']);
+    Route::delete('/sites/{site}/members/{user}', [SiteController::class, 'removeMember']);
+    Route::post('/sites/{site}/verify', [SiteController::class, 'startVerification']);
+    Route::post('/sites/{site}/verify/check', [SiteController::class, 'checkVerification']);
+
+    Route::get('/sites/{site}/gsc/status', [GscController::class, 'status']);
+    Route::get('/sites/{site}/gsc/properties', [GscController::class, 'properties']);
+    Route::post('/sites/{site}/gsc/properties/bind', [GscController::class, 'bindProperty']);
+    Route::delete('/sites/{site}/gsc/unbind', [GscController::class, 'unbind']);
+    Route::post('/sites/{site}/gsc/sync', [GscController::class, 'syncNow']);
+    Route::get('/sites/{site}/gsc/analytics', [GscController::class, 'analytics']);
+    Route::get('/sites/{site}/gsc/queries', [GscController::class, 'queries']);
+    Route::get('/sites/{site}/gsc/sync-logs', [GscController::class, 'syncLogs']);
+    Route::get('/sites/{site}/gsc/retention', [GscController::class, 'retention']);
+    Route::post('/sites/{site}/gsc/retention/run', [GscController::class, 'runRetention']);
+    Route::post('/integrations/google/start', [GoogleOAuthController::class, 'start']);
+
+    Route::get('/sites/{site}/crawl/jobs', [WorkController::class, 'crawlJobs']);
+    Route::post('/sites/{site}/crawl/jobs', [WorkController::class, 'startCrawl']);
+    Route::get('/sites/{site}/pages', [WorkController::class, 'pages']);
+    Route::post('/sites/{site}/seo/audit', [WorkController::class, 'runAudit']);
+    Route::get('/sites/{site}/seo/issues', [WorkController::class, 'issues']);
+    Route::get('/sites/{site}/seo/report', [WorkController::class, 'report']);
+    Route::get('/sites/{site}/keywords/opportunities', [WorkController::class, 'keywordOpportunities']);
+    Route::post('/sites/{site}/keywords/research', [WorkController::class, 'research']);
+    Route::get('/sites/{site}/rankings', [WorkController::class, 'rankings']);
+    Route::post('/sites/{site}/rankings/monitor-list', [WorkController::class, 'monitor']);
+    Route::get('/sites/{site}/tasks', [WorkController::class, 'tasks']);
+    Route::post('/sites/{site}/tasks', [WorkController::class, 'createTask']);
+    Route::get('/tasks/{task}', [WorkController::class, 'showTask']);
+    Route::post('/tasks/{task}/approve', [WorkController::class, 'approve']);
+    Route::post('/tasks/{task}/reject', [WorkController::class, 'reject']);
+    Route::post('/tasks/{task}/execute', [WorkController::class, 'execute']);
+    Route::post('/tasks/{task}/rollback', [WorkController::class, 'rollbackTask']);
+
+    Route::get('/sites/{site}/integrations/wordpress', [WordPressIntegrationController::class, 'show']);
+    Route::put('/sites/{site}/integrations/wordpress', [WordPressIntegrationController::class, 'update']);
+    Route::post('/sites/{site}/integrations/wordpress/test', [WordPressIntegrationController::class, 'test']);
+    Route::post('/sites/{site}/integrations/wordpress/submit-index', [WordPressIntegrationController::class, 'submitIndex']);
+
+    Route::get('/sites/{site}/competitors', [InsightsController::class, 'competitors']);
+    Route::post('/sites/{site}/competitors', [InsightsController::class, 'addCompetitor']);
+    Route::post('/sites/{site}/competitors/{competitor}/refresh', [InsightsController::class, 'refreshCompetitor']);
+    Route::delete('/sites/{site}/competitors/{competitor}', [InsightsController::class, 'deleteCompetitor']);
+    Route::get('/sites/{site}/backlinks', [InsightsController::class, 'backlinks']);
+    Route::get('/sites/{site}/pagespeed', [InsightsController::class, 'pageSpeed']);
+    Route::get('/sites/{site}/ga4', [InsightsController::class, 'ga4']);
+    Route::put('/sites/{site}/ga4', [InsightsController::class, 'saveGa4']);
+    Route::post('/sites/{site}/ga4/report', [InsightsController::class, 'ga4Report']);
+    Route::get('/sites/{site}/serp', [InsightsController::class, 'serp']);
+    Route::put('/sites/{site}/serp', [InsightsController::class, 'saveSerp']);
+    Route::post('/sites/{site}/serp/query', [InsightsController::class, 'serpQuery']);
+    Route::get('/sites/{site}/effects', [WorkController::class, 'effects']);
+    Route::get('/sites/{site}/seo/strategies', [WorkController::class, 'strategy']);
+    Route::put('/sites/{site}/seo/strategies/current', [WorkController::class, 'saveStrategy']);
+    Route::post('/sites/{site}/seo/strategy-memories/dedupe-check', [WorkController::class, 'dedupeCheck']);
+    Route::get('/sites/{site}/content/drafts', [WorkController::class, 'drafts']);
+    Route::post('/sites/{site}/content/generate', [WorkController::class, 'generate']);
+    Route::post('/sites/{site}/content/{draft}/review', [WorkController::class, 'reviewDraft']);
+    Route::post('/sites/{site}/content/{draft}/approve', [WorkController::class, 'confirmDraft']);
+    Route::post('/sites/{site}/content/{draft}/publish', [WorkController::class, 'publishDraft']);
+    Route::post('/sites/{site}/content/{draft}/export', [WorkController::class, 'exportDraft']);
+    Route::post('/sites/{site}/ai/analyze', [WorkController::class, 'analyze']);
+    Route::get('/sites/{site}/ai/traces', [WorkController::class, 'traces']);
+    Route::get('/sites/{site}/ai/traces/{trace}', [WorkController::class, 'trace']);
+
+    Route::get('/admin/ai/providers', [AiAdminController::class, 'providers']);
+    Route::post('/admin/ai/providers', [AiAdminController::class, 'createProvider']);
+    Route::put('/admin/ai/providers/{provider}', [AiAdminController::class, 'updateProvider']);
+    Route::delete('/admin/ai/providers/{provider}', [AiAdminController::class, 'deleteProvider']);
+    Route::post('/admin/ai/providers/{provider}/test', [AiAdminController::class, 'testProvider']);
+    Route::get('/admin/ai/models', [AiAdminController::class, 'models']);
+    Route::post('/admin/ai/models', [AiAdminController::class, 'createModel']);
+    Route::put('/admin/ai/models/{model}', [AiAdminController::class, 'updateModel']);
+    Route::get('/admin/ai/routes', [AiAdminController::class, 'routes']);
+    Route::post('/admin/ai/routes', [AiAdminController::class, 'saveRoutes']);
+    Route::put('/admin/ai/routes', [AiAdminController::class, 'saveRoutes']);
+    Route::get('/admin/ai/agents', [AiAdminController::class, 'agents']);
+    Route::post('/admin/ai/agents', [AiAdminController::class, 'saveAgent']);
+    Route::put('/admin/ai/agents/{agent}', [AiAdminController::class, 'saveAgent']);
+    Route::get('/admin/ai/prompts', [AiAdminController::class, 'prompts']);
+    Route::put('/admin/ai/prompts/{agent}', [AiAdminController::class, 'updatePrompt']);
+    Route::get('/admin/ai/usage', [AiAdminController::class, 'usage']);
+    Route::get('/admin/ai/logs', [AiAdminController::class, 'logs']);
+    Route::get('/admin/ai/costs', [AiAdminController::class, 'costs']);
+    Route::get('/admin/ai/budgets', [AiAdminController::class, 'budgets']);
+    Route::put('/admin/ai/budgets', [AiAdminController::class, 'updateBudget']);
+    Route::post('/admin/ai/cache/clear', [AiAdminController::class, 'clearCache']);
+    Route::post('/admin/ai/test-run', [AiAdminController::class, 'testRun']);
+    Route::get('/admin/ai/queue', [AiAdminController::class, 'queue']);
+    Route::post('/admin/ai/queue/exercise', [AiAdminController::class, 'exerciseQueue']);
+    Route::post('/admin/ai/budgets/exercise', [AiAdminController::class, 'exerciseBudget']);
+    Route::get('/admin/users', [AiAdminController::class, 'users']);
+});
